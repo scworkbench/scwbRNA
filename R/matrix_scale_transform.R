@@ -11,20 +11,17 @@
   .rna_assert(!(transform=="log1p" && domain=="signed"),
     "matrix_scale_transform: log1p requires the nonnegative input policy")
   layer <- scworkbench::wb_matrix_layer_semantics(params$output_layer)
-  cap <- context$typed_slice_reads$matrix_chunks
+  cap <- context$inputs$matrix
   features <- as.character(cap$features); cells <- as.character(cap$cells)
-  handle <- writers$open_matrix_fragments("matrix")
+  handle <- writers$open_matrix("matrix")
   parts <- 0L; largest_block <- 0
-  for (source in handle$source_fragments) {
-    source_cells <- cells[seq.int(source$cell_start,length.out=source$cell_count)]
-    for (part in scworkbench::wb_partition_axis(source_cells,params$chunk_size)) {
+    for (part in scworkbench::wb_partition_axis(cells,params$chunk_size)) {
       block <- readers$matrix_chunks(features=features,cells=part)
       result <- .rna_scale_transform_values(as.matrix(block$values),scale,transform,domain)
       dimnames(result) <- list(features,part)
-      handle$write_fragment(source$ordinal,result,features,part)
+      handle$write_block(result,features,part)
       parts <- parts+1L; largest_block <- max(largest_block,length(result))
     }
-  }
   formula <- if(transform=="log1p") "log1p(scale_factor * x)" else "scale_factor * x"
   handle$finish(semantic_metadata=list(matrix_layer_semantics_v1=layer,
     source="matrix_scale_transform",source_matrix_id=context$input_ids$matrix,

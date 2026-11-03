@@ -1,5 +1,5 @@
 .run_matrix_log_normalize <- function(readers, writers, params, context) {
-  capability <- context$typed_slice_reads$matrix_chunks
+  capability <- context$inputs$matrix
   features <- as.character(capability$features)
   cells <- as.character(capability$cells)
   scale_factor <- as.numeric(params$scale_factor %||% 10000)
@@ -7,15 +7,11 @@
     "matrix_log_normalize: authenticated axes are empty")
   .rna_assert(is.finite(scale_factor) && scale_factor > 0,
     "matrix_log_normalize: scale_factor must be positive")
-  handle <- writers$open_matrix_fragments("matrix")
+  handle <- writers$open_matrix("matrix")
   chunk_size <- as.integer(params$chunk_size %||% 2000L)
   library_sizes <- numeric(length(cells)); names(library_sizes) <- cells
   output_parts <- 0L
-  for (source in handle$source_fragments) {
-    start <- source$cell_start
-    source_cells <- cells[seq.int(start,
-      start + source$cell_count - 1L)]
-    for (part_cells in scworkbench::wb_partition_axis(source_cells,
+    for (part_cells in scworkbench::wb_partition_axis(cells,
         chunk_size)) {
       primitive <- readers$matrix_chunks(features = features,
         cells = part_cells)
@@ -27,12 +23,11 @@
       normalized <- log1p(t(t(as.matrix(values)) *
         (scale_factor / denom)))
       dimnames(normalized) <- list(features, part_cells)
-      handle$write_fragment(source$ordinal, normalized, features,
+      handle$write_block(normalized, features,
         part_cells)
       library_sizes[part_cells] <- library_size
       output_parts <- output_parts + 1L
     }
-  }
   description <- paste0("Log-normalized matrix: log1p(",
     context$input_ids$matrix, " / per-cell library size * ",
     format(scale_factor, scientific = FALSE, trim = TRUE),

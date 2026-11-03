@@ -1,5 +1,5 @@
 .run_rna_qc_metrics <- function(readers, writers, params, context) {
-  capability <- context$typed_slice_reads$matrix_chunks
+  capability <- context$inputs$matrix
   features <- as.character(capability$features)
   cells <- as.character(capability$cells)
   missing_policy <- as.character(params$missing_feature_policy %||% "error")[1]

@@ -5,7 +5,7 @@ Version: 0.1.0
 Authors@R: person("scworkbench", "Team", role = c("aut", "cre"), email = "noreply@example.org")
 Description: Provisional independently installable RNA QC, feature-selection,
     cell annotation, and fragment-backed normalization operations for
-    scworkbench operation-pack ABI v3.
+    scworkbench operation-pack current contract.
 License: MIT + file LICENSE
 Encoding: UTF-8
 Imports: Matrix, scworkbench

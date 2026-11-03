@@ -6,7 +6,7 @@
       call. = FALSE)
   }
   annotations <- readers$feature_annotations()
-  capability <- context$typed_slice_reads$matrix_chunks
+  capability <- context$inputs$matrix
   all_features <- as.character(capability$features)
   features <- all_features
   cells <- as.character(capability$cells)
