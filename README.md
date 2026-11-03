@@ -61,3 +61,25 @@ At most the current feature-by-cell block and arithmetic/writer copies are
 materialized; no complete source matrix or per-cell library-sum vector is built.
 Chunk size bounds block input, not total process RSS. Scientific meanings of the
 chosen output-layer label remain the caller's responsibility.
+
+## Current logical IO migration
+
+All five methods retain their full scientific parameter schemas, defaults and
+arithmetic. `cell_suffix_label` uses an explicit selected-session-axis dependency;
+HVG reads declared matrix feature annotations. QC families declare finite required
+and optional metric groups over the inherited matrix cells. Feature tables retain
+their actual supplied associations and order.
+
+Matrix callbacks read ordered logical partitions through `context$inputs$matrix`
+and `readers$matrix_chunks`, and write `open_matrix` / `write_block`. Core owns
+physical consolidation, native axes/layers, source/preimage checks and add-or-replace
+publication. Summary block counters retain actual authored-block counts; they do
+not prescribe retained physical fragmentation. Normalization still divides by
+per-cell library totals with its original zero convention. Pure scale/log never
+consults library totals; its input-domain and explicit output-layer policies remain.
+All related terminal reports and matrices have explicit required promotion closure.
+No old dispatch facade or retained registry request/receipt snapshot tree is used.
+
+Run `Rscript tests/run_contract_tests.R` with matching private core/RNA installs.
+The original historical hashes remain in the fixture as history; current tests
+check original scientific values and current native/axis/publication behavior.

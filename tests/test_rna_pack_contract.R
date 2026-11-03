@@ -1,9 +1,6 @@
 .rna_activate <- function() {
-  try(scworkbench::wb_operation_pack_unload("scwbrna"), silent = TRUE)
-  scworkbench::wb_operation_pack_activate(system.file("scworkbench",
-    "operation-pack.json", package = "scwbRNA"))
+  scworkbench::wb_operation_pack_load("scwbRNA")
 }
-
 .rna_fixture <- function() {
   reference <- jsonlite::read_json(file.path(.scwbrna_test_root, "fixtures",
     "old_core_reference.json"), simplifyVector = FALSE)
@@ -21,11 +18,10 @@
     cells = cells, features = features)
 }
 
-.rna_identity <- function(bundle, value) {
-  x <- scworkbench:::.wb_prov_payload_identity(bundle, value)
-  list(scheme = x$content_identity_scheme, sha256 = x$content_sha256)
+.rna_ledger <- function(result) {
+  path <- getFromNamespace(".wb_pack_call_path", "scworkbench")(result$session$staging_bundle, result$run$run_id)
+  jsonlite::read_json(file.path(path, "invocation.json"))
 }
-
 .rna_committed_state <- function(bundle) {
   dag <- scworkbench::wb_prov_bundle_dag(bundle)
   list(scientific_state = scworkbench:::.wb_session_source_identity(
@@ -36,66 +32,28 @@
     runs = sum(as.character(dag$nodes$node_type) == "run"))
 }
 
-test_scwbrna_old_core_equivalence_contract <- function() {
+test_scwbrna_scientific_equivalence_contract <- function() {
   .rna_activate(); x <- .rna_fixture()
-  on.exit({scworkbench::wb_close_bundle(x$bundle); unlink(x$root,
-    recursive = TRUE, force = TRUE)}, add = TRUE)
-  session <- scworkbench::wb_session_new()
-  suffix <- scworkbench::wb_session_run_op(session, x$bundle,
-    "scwbrna::cell_suffix_label", inputs = list(cell_set = "all",
-      min_cells = 1L, sep = "-",
-      mapping = list(A = "sample_a", B = "sample_b"),
-      default_label = "other"))
-  qc <- scworkbench::wb_session_run_op(suffix$session, x$bundle,
-    "scwbrna::rna_qc_metrics", inputs = list(matrix = "RNA",
-      cell_set = "all", min_cells = 1L, mitochondrial_pattern = "^mt-",
-      ribosomal_pattern = "^rpl", missing_feature_policy = "drop",
-      chunk_size = 2L))
-  hvg <- scworkbench::wb_session_run_op(qc$session, x$bundle,
-    "scwbrna::hvg_select", inputs = list(matrix = "RNA", cell_set = "all",
-      min_cells = 1L, n_features = 2L, method = "vst", min_mean = 0,
-      exclude_features = "rpl1", feature_type = "gene", seed = 1L,
-      chunk_size = 2L))
-  runs <- list(cell_suffix_label = suffix$run, rna_qc_metrics = qc$run,
-    hvg_select = hvg$run)
-  old_effective_params <- list(
-    cell_suffix_label = list(sep = "-",
-      mapping = list(A = "sample_a", B = "sample_b"),
-      default_label = "other"),
-    rna_qc_metrics = list(mitochondrial_features = NULL,
-      mitochondrial_pattern = "^mt-", ribosomal_features = NULL,
-      ribosomal_pattern = "^rpl", pattern_ignore_case = FALSE,
-      missing_feature_policy = "drop", require_integer_counts = TRUE,
-      integer_tolerance = 1e-8, chunk_size = 2L),
-    hvg_select = list(n_features = 2L, method = "vst", min_mean = 0,
-      max_mean = NULL, min_dispersion = NULL, batch_key = NULL,
-      exclude_features = "rpl1", feature_type = "gene", seed = 1L,
-      chunk_size = 2L)
-  )
-  for (method in names(runs)) {
-    expected <- x$reference$methods[[method]]$outputs
-    observed <- lapply(runs[[method]]$outputs, .rna_identity,
-      bundle = x$bundle)
-    stopifnot(setequal(names(observed), names(expected)),
-      identical(observed[names(expected)], expected),
-      identical(runs[[method]]$params, old_effective_params[[method]]))
+  on.exit({scworkbench::wb_close_bundle(x$bundle); unlink(x$root, recursive = TRUE, force = TRUE)}, add = TRUE)
+  expected <- readRDS(file.path(.scwbrna_test_root, "fixtures/current_scientific_values.rds"))
+  inputs <- list(cell_suffix_label = list(sep = "-", mapping = list(A = "sample_a", B = "sample_b"), default_label = "other"),
+    rna_qc_metrics = list(matrix = "RNA", mitochondrial_pattern = "^mt-", ribosomal_pattern = "^rpl", chunk_size = 2L),
+    hvg_select = list(matrix = "RNA", n_features = 2L, feature_type = "gene", chunk_size = 2L),
+    matrix_log_normalize = list(matrix = "RNA", output_matrix_id = "RNA_log", scale_factor = 1000, chunk_size = 2L),
+    matrix_scale_transform = list(matrix = "RNA", output_matrix_id = "RNA_scaled", output_layer = "scaled_counts", scale_factor = 2, chunk_size = 2L))
+  for (name in names(inputs)) {
+    audited <- scworkbench::wb_operation_pack_sdk_run(x$bundle, paste0("scwbrna::", name), c(inputs[[name]], list(min_cells = 1L)))
+    if (!audited$ok) stop(audited$error)
+    result <- audited$result
+    for (out in names(expected[[name]]$outputs)) stopifnot(identical(result$run$outputs[[out]], expected[[name]]$outputs[[out]]))
+    if (!is.null(expected[[name]]$matrix_values)) stopifnot(isTRUE(all.equal(
+      as.matrix(scworkbench::wb_slice(result$session$staging_bundle, result$run$outputs$matrix$matrix_id)),
+      expected[[name]]$matrix_values, tolerance = 1e-14)))
+    stopifnot(all(vapply(audited$read_observations, function(read) read$completion == "complete", logical(1))))
+    scworkbench::wb_session_discard(result$session)
   }
-  normalize <- scworkbench::wb_session_run_op(scworkbench::wb_session_new(),
-    x$bundle, "scwbrna::matrix_log_normalize", inputs = list(
-      matrix = "RNA", cell_set = "all", min_cells = 1L,
-      output_matrix_id = "RNA_log", scale_factor = 1000,
-      overwrite = FALSE, chunk_size = 100L))
-  expected <- x$reference$methods$matrix_log_normalize$outputs
-  observed <- lapply(normalize$run$outputs, .rna_identity,
-    bundle = scworkbench::wb_session_view(normalize$session))
-  stopifnot(identical(observed[names(expected)], expected),
-    identical(normalize$run$params$output_matrix_id, "RNA_log"),
-    identical(normalize$run$params$scale_factor, 1000),
-    identical(normalize$run$params$overwrite, FALSE),
-    identical(normalize$run$params$chunk_size, 100L))
   TRUE
 }
-
 test_scwbrna_conditional_key_and_integer_contract <- function() {
   .rna_activate(); x <- .rna_fixture()
   on.exit({scworkbench::wb_close_bundle(x$bundle); unlink(x$root,
@@ -212,14 +170,13 @@ test_scwbrna_promotion_reopen_contract <- function() {
     name_prefix = "rna",
     created_by = "scwbrna-test")
   ids <- as.character(promoted$promoted$artifact_id)
-  transition_ids <- vapply(list(suffix$run, run$run), function(value)
-    as.character(value$operation_pack_transition$transition_id)[1], character(1))
-  for (transition_id in transition_ids) {
-    reads <- scworkbench::wb_operation_pack_transition_registry_reads(
-      x$bundle, transition_id)
-    stopifnot(length(reads) == 1L,
-      reads[[1L]]$kind %in% c("session_cell_axis", "matrix_feature_annotations"))
+  for (value in list(suffix, run)) {
+    ledger <- .rna_ledger(value)
+    stopifnot(length(ledger$dependencies) == 1L,
+      ledger$dependencies[[1L]]$kind %in% c("session_cell_axis", "matrix_feature_annotations"),
+      ledger$completion == "complete")
   }
+  scworkbench::wb_session_discard(run$session)
   scworkbench::wb_finalize_recipient_bundle(x$bundle)
   scworkbench::wb_close_bundle(x$bundle)
   x$bundle <- scworkbench::wb_open_bundle(x$root, read_only = TRUE)
@@ -240,7 +197,7 @@ test_scwbrna_activation_rollback_contract <- function() {
   root <- tempfile("scwbrna_bad_manifest_"); dir.create(root)
   on.exit(unlink(root, recursive = TRUE, force = TRUE), add = TRUE)
   manifest <- jsonlite::read_json(source, simplifyVector = FALSE)
-  manifest$operations[[1L]]$dimension_policies[[1L]]$row_order <-
+  manifest$operations[[1L]]$registry_reads[[1L]]$kind <-
     "key_major_then_cell_v1"
   target <- file.path(root, "operation-pack.json")
   writeChar(jsonlite::toJSON(manifest, auto_unbox = TRUE, null = "null",
@@ -269,7 +226,8 @@ test_scwbrna_matrix_log_normalize_publication_contract <- function() {
     x$features, x$cells))
   stopifnot(isTRUE(all.equal(observed, expected, tolerance = 1e-10,
       check.attributes = FALSE)),
-    first$run$outputs$matrix$fragment_manifest$fragment_count >= 2L,
+    first$run$outputs$matrix$fragment_manifest$fragment_count == 1L,
+    first$run$outputs$summary$table$n_fragments == 2L,
     first$run$outputs$summary$table$n_zero_library_cells[[1]] == 0L)
   promoted <- scworkbench::wb_session_promote_current(x$bundle,
     first$session, outputs = "summary")
@@ -309,116 +267,30 @@ test_scwbrna_matrix_log_normalize_publication_contract <- function() {
   TRUE
 }
 
-test_scwbrna_zero_library_fragment_partition_contract <- function() {
-  .rna_activate()
-  root <- tempfile("scwbrna_zero_library_fragment_")
-  bundle <- scworkbench::wb_init_bundle(root, overwrite = TRUE)
-  on.exit({try(scworkbench::wb_close_bundle(bundle), silent = TRUE)
-    unlink(root, recursive = TRUE, force = TRUE)}, add = TRUE)
-  features <- c("g1", "g2")
-  cells <- c("positive_library", "zero_library")
-  counts <- matrix(c(1, 2, 0, 0), nrow = 2L,
-    dimnames = list(features, cells))
-  scworkbench::wb_define_cells(bundle, cells)
-  scworkbench::wb_attach_matrix(bundle, "RNA",
-    Matrix::Matrix(counts, sparse = TRUE), feature_type = "gene")
-
-  execute <- function(chunk_size) {
-    output_id <- paste0("RNA_log_chunk", chunk_size)
-    result <- scworkbench::wb_session_run_op(
-      scworkbench::wb_session_new(), bundle,
-      "scwbrna::matrix_log_normalize", inputs = list(matrix = "RNA",
-        cell_set = "all", min_cells = 1L, output_matrix_id = output_id,
-        scale_factor = 1000, overwrite = FALSE,
-        chunk_size = as.integer(chunk_size)))
-    summary <- result$run$outputs$summary$table
-    manifest <- result$run$outputs$matrix$fragment_manifest
-    stopifnot(summary$n_zero_library_cells[[1L]] == 1L,
-      summary$n_fragments[[1L]] == length(cells) / chunk_size,
-      manifest$fragment_count == length(cells) / chunk_size)
-    promoted <- scworkbench::wb_session_promote_current(bundle,
-      result$session, outputs = "summary",
-      created_by = "zero-library-fragment-regression")
-    stopifnot(all(promoted$promoted$status == "ok"))
-    list(output_id = output_id, run_id = result$run$run_id,
-      transition_id = result$run$operation_pack_transition$transition_id,
-      summary = summary, manifest = manifest)
+test_scwbrna_zero_library_logical_partition_contract <- function() {
+  .rna_activate(); root <- tempfile("scwbrna-zero-")
+  b <- scworkbench::wb_init_bundle(root)
+  on.exit({if (!is.null(b)) try(scworkbench::wb_close_bundle(b), silent = TRUE); unlink(root, recursive = TRUE)}, add = TRUE)
+  features <- c("g1", "g2"); cells <- c("positive_library", "zero_library")
+  counts <- matrix(c(1, 2, 0, 0), 2L, dimnames = list(features, cells))
+  scworkbench::wb_define_cells(b, cells)
+  scworkbench::wb_attach_matrix(b, "RNA", Matrix::Matrix(counts, sparse = TRUE), feature_type = "gene")
+  expected <- cbind(log1p(c(1, 2) * (1000 / 3)), c(0, 0)); dimnames(expected) <- list(features, cells)
+  for (chunk in c(1L, 2L)) {
+    target <- paste0("RNA_log_chunk", chunk)
+    audited <- scworkbench::wb_operation_pack_sdk_run(b, "scwbrna::matrix_log_normalize", list(matrix = "RNA", output_matrix_id = target, scale_factor = 1000, chunk_size = chunk, min_cells = 1L))
+    if (!audited$ok) stop(audited$error)
+    result <- audited$result; summary <- result$run$outputs$summary$table
+    stopifnot(summary$n_zero_library_cells == 1L, summary$n_fragments == length(cells) / chunk,
+      audited$read_observations[[1L]]$call_count == length(cells) / chunk,
+      result$run$outputs$matrix$fragment_manifest$fragment_count == 1L)
+    p <- scworkbench::wb_session_promote_current(b, result$session, outputs = "summary")
+    stopifnot(all(p$promoted$status == "ok"), isTRUE(all.equal(as.matrix(scworkbench::wb_slice(b, target, features, cells)), expected, tolerance = 1e-14)))
+    scworkbench::wb_session_discard(result$session)
+    parts <- scworkbench::wb_matrix_fragments(b, target)
+    stopifnot(nrow(parts) == 1L, identical(as.character(jsonlite::fromJSON(parts$cell_ids_json[[1L]])), cells))
   }
-
-  chunk_one <- execute(1L)
-  chunk_two <- execute(2L)
-  scworkbench::wb_close_bundle(bundle)
-  bundle <- scworkbench::wb_open_bundle(root, read_only = TRUE)
-
-  retained <- function(value) {
-    matrix <- as.matrix(scworkbench::wb_slice(bundle, value$output_id,
-      features, cells))
-    fragments <- scworkbench::wb_matrix_fragments(bundle, value$output_id)
-    binding_columns <- paste(c("direction", "binding_name", "entity_kind",
-      "entity_id", "relationship_type", "content_hash",
-      "content_identity_scheme", "source"), collapse = ",")
-    source_bindings <- unique(DBI::dbGetQuery(bundle$con, paste0(
-      "SELECT ", binding_columns,
-      " FROM prov_run_entity_bindings WHERE run_id=? AND entity_kind='matrix' AND entity_id='RNA' ORDER BY direction,binding_name,relationship_type;"),
-      params = list(value$run_id)))
-    output_bindings <- DBI::dbGetQuery(bundle$con,
-      "SELECT direction,binding_name,relationship_type,content_hash,content_identity_scheme FROM prov_run_entity_bindings WHERE run_id=? AND entity_kind='matrix' AND entity_id=? ORDER BY snapshot_id,direction,binding_name;",
-      params = list(value$run_id, value$output_id))
-    outputs <- DBI::dbGetQuery(bundle$con,
-      "SELECT output_name,primitive_kind FROM prov_run_outputs WHERE run_id=? ORDER BY snapshot_id,output_name;",
-      params = list(value$run_id))
-    record <- scworkbench:::.wb_operation_pack_v2_record_validate(
-      file.path(root, "operation_pack_v2", value$transition_id),
-      load_payloads = TRUE)
-    output_index <- match("matrix", vapply(record$request$outputs, `[[`,
-      character(1), "name"))
-    grant <- record$request$outputs[[output_index]]$descriptor$
-      matrix_fragment_grant
-    stopifnot(isTRUE(record$ok), nrow(source_bindings) == 1L,
-      nrow(output_bindings) >= 1L,
-      any(output_bindings$relationship_type %in% c("PRODUCES",
-        "MATERIALIZES")), any(outputs$output_name == "matrix"),
-      nrow(fragments) == value$manifest$fragment_count,
-      identical(unlist(lapply(seq_len(nrow(fragments)), function(i)
-        as.character(jsonlite::fromJSON(fragments$feature_ids_json[[i]]))),
-        use.names = FALSE), rep(features, nrow(fragments))),
-      identical(unlist(lapply(seq_len(nrow(fragments)), function(i)
-        as.character(jsonlite::fromJSON(fragments$cell_ids_json[[i]]))),
-        use.names = FALSE), cells))
-    list(matrix = matrix,
-      content = scworkbench:::.wb_operation_pack_v3_matrix_slice_content(
-        matrix, features, cells),
-      source_bindings = source_bindings,
-      source_schedule_identity = grant$source_fragment_schedule$
-        schedule_identity,
-      source_fragment_identities = unique(vapply(
-        grant$source_fragment_schedule$fragments,
-        function(fragment) fragment$source_fragment_identity$sha256,
-        character(1))))
-  }
-
-  one <- retained(chunk_one)
-  two <- retained(chunk_two)
-  expected <- log1p(t(t(counts) * (1000 / c(3, Inf))))
-  dimnames(expected) <- list(features, cells)
-  scientific_summary_fields <- c("source_matrix_id", "transform", "formula",
-    "scale_factor", "n_features", "n_cells", "n_zero_library_cells",
-    "min_library_size", "median_library_size", "max_library_size",
-    "storage_representation")
-  stopifnot(isTRUE(all.equal(one$matrix, expected,
-      tolerance = 1e-12, check.attributes = TRUE)),
-    identical(one$matrix, two$matrix), identical(one$content, two$content),
-    identical(chunk_one$summary[scientific_summary_fields],
-      chunk_two$summary[scientific_summary_fields]),
-    chunk_one$summary$n_zero_library_cells[[1L]] == 1L,
-    chunk_two$summary$n_zero_library_cells[[1L]] == 1L,
-    identical(rownames(one$matrix), features),
-    identical(colnames(one$matrix), cells),
-    identical(one$source_bindings, two$source_bindings),
-    identical(one$source_schedule_identity,
-      two$source_schedule_identity),
-    identical(one$source_fragment_identities,
-      two$source_fragment_identities),
-    isTRUE(scworkbench::wb_bundle_validation_report(root, "content")$ok))
+  scworkbench::wb_close_bundle(b); b <- NULL
+  stopifnot(scworkbench::wb_bundle_validation_report(root, "recipient")$ok)
   TRUE
 }

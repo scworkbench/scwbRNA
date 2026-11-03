@@ -1,5 +1,5 @@
 # Generic arithmetic qualification: unequal sums prove this is not normalization.
-test_matrix_scale_transform_contract <- function(output_root) {
+test_matrix_scale_transform_contract <- function(output_root = tempfile("rna-scale-contract-")) {
   library(scworkbench)
   wb_operation_pack_load('scwbRNA')
   dir.create(output_root,recursive=TRUE,showWarnings=FALSE)
@@ -54,7 +54,7 @@ test_matrix_scale_transform_contract <- function(output_root) {
   binds<-producer$entity_bindings
   stopifnot(any(binds$direction=='input' & binds$entity_kind=='matrix' & binds$entity_id=='source'),
     any(binds$direction=='output' & binds$entity_kind=='matrix' & binds$entity_id=='log_rho'),
-    identical(producer$run$params$matrix_layer,wb_matrix_layer_semantics('log_scaled_rho')))
+    identical(wb_matrix_info(b,'log_rho')$layer,'log_scaled_rho'))
   invisible(wb_session_discard(consumer$session))
   fresh<-wb_session_run_op(wb_session_new(),b,'scwbrna::matrix_scale_transform',inputs=list(
     matrix='half_log',output_matrix_id='restored_log',output_layer='log_scaled_rho',
