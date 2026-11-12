@@ -21,7 +21,7 @@ batch-aware selection remains explicitly unsupported.
 `matrix_log_normalize` computes `log1p(counts / library_size * scale_factor)`
 with its original CP10k default and zero-library convention.
 `matrix_scale_transform` computes `scale_factor * x` or `log1p(scale_factor * x)`.
-Its scale defaults to1, transform to `identity`, and input domain to `nonnegative`.
+Its scale defaults to 1, transform to `identity`, and input domain to `nonnegative`.
 Explicit `signed` permits signed values for identity. Nonfinite values, overflow
 and invalid log domains reject. Supply `output_matrix_id` and `output_layer` for
 pure scaling. The latter method never consults column library totals.
@@ -39,5 +39,5 @@ facade or persisted registry/request/receipt snapshot tree is used.
 
 Run `Rscript tests/run_contract_tests.R` with matching private core/RNA installs.
 Historical hashes remain in the original fixture; current tests check original
-scientific values and current native/axis/publication behavior. The shared standard
-profile remains separately pinned until an authorized integration.
+scientific values and current native/axis/publication behavior. The standard profile source lock and installed receipt identify the exact
+qualified distribution; tests of an arbitrary checkout do not repin it.
