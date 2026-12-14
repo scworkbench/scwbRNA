@@ -39,5 +39,5 @@ facade or persisted registry/request/receipt snapshot tree is used.
 
 Run `Rscript tests/run_contract_tests.R` with matching private core/RNA installs.
 Historical hashes remain in the original fixture; current tests check original
-scientific values and current native/axis/publication behavior. The standard profile source lock and installed receipt identify the exact
+scientific values and current native/axis/publication behavior. The distribution manifest and installed receipt identify the exact
 qualified distribution; tests of an arbitrary checkout do not repin it.
