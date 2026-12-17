@@ -41,3 +41,23 @@ Run `Rscript tests/run_contract_tests.R` with matching private core/RNA installs
 Historical hashes remain in the original fixture; current tests check original
 scientific values and current native/axis/publication behavior. The distribution manifest and installed receipt identify the exact
 qualified distribution; tests of an arbitrary checkout do not repin it.
+
+## Executable operation examples
+
+* [rna.R](inst/examples/rna.R) — Assign groups from cell IDs, inspect counts, rank variable features and compare two transformations.
+
+Each script creates a temporary bundle. The small datasets and computation
+budgets demonstrate the interfaces. Choose settings appropriate to the
+scientific question before analyzing real data.
+
+After installing the pack and its dependencies, run an example from the
+repository root in a fresh process.
+
+```sh
+Rscript --vanilla inst/examples/rna.R
+```
+
+The [operation index](inst/scworkbench/examples.tsv) links every operation
+to its installed example. With this pack active, use
+`wb$guide("scwbrna::cell_suffix_label")` in scwbClient to see the call template,
+argument guidance and installed script path.

@@ -1,0 +1,6 @@
+operation	file	arguments
+scwbrna::cell_suffix_label	rna.R	-
+scwbrna::rna_qc_metrics	rna.R	-
+scwbrna::hvg_select	rna.R	-
+scwbrna::matrix_log_normalize	rna.R	output_matrix_id
+scwbrna::matrix_scale_transform	rna.R	-

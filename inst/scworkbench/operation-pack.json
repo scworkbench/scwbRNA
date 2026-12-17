@@ -22,7 +22,30 @@
           }
         }
       ],
-      "params_schema": {"additionalProperties":false,"properties":{"default_label":{"default":"UNKNOWN","type":"string"},"mapping":{"additionalProperties":{"type":"string"},"type":["object","null"]},"sep":{"default":"-","minLength":1e0,"type":"string"}},"type":"object"},
+      "params_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "default_label": {
+            "default": "UNKNOWN",
+            "type": "string"
+          },
+          "mapping": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "sep": {
+            "default": "-",
+            "minLength": 1.0,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "inputs": [],
       "outputs": [
         {
@@ -53,7 +76,42 @@
           "name": "session_cells",
           "kind": "session_cell_axis"
         }
-      ]
+      ],
+      "public_interface": {
+        "intent": [
+          "cell",
+          "suffix",
+          "label"
+        ],
+        "inputs": [],
+        "parameters": [
+          {
+            "name": "default_label",
+            "type": "string",
+            "help": "Label for a suffix absent from the supplied mapping or mapped to an empty label."
+          },
+          {
+            "name": "mapping",
+            "type": "list",
+            "help": "Object mapping suffix strings to group labels. Omit to use the suffix itself."
+          },
+          {
+            "name": "sep",
+            "type": "string",
+            "help": "Literal separator before the final component of each cell ID."
+          }
+        ],
+        "outputs": [
+          {
+            "name": "labels",
+            "description": "Categorical label assigned to each cell from its ID suffix."
+          },
+          {
+            "name": "label_table",
+            "description": "Cell ID, extracted suffix and assigned label for checking the mapping."
+          }
+        ]
+      }
     },
     {
       "name": "rna_qc_metrics",
@@ -85,7 +143,71 @@
           }
         }
       ],
-      "params_schema": {"additionalProperties":false,"properties":{"chunk_size":{"default":2e3,"maximum":1e6,"minimum":1e0,"type":"integer"},"integer_tolerance":{"default":1e-8,"minimum":0,"type":"number"},"missing_feature_policy":{"default":"error","enum":["error","drop"],"type":"string"},"mitochondrial_features":{"items":{"type":"string"},"type":["array","null"],"uniqueItems":true},"mitochondrial_pattern":{"type":["string","null"]},"pattern_ignore_case":{"default":false,"type":"boolean"},"require_integer_counts":{"default":true,"type":"boolean"},"ribosomal_features":{"items":{"type":"string"},"type":["array","null"],"uniqueItems":true},"ribosomal_pattern":{"type":["string","null"]}},"type":"object"},
+      "params_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "chunk_size": {
+            "default": 2000.0,
+            "maximum": 1000000.0,
+            "minimum": 1.0,
+            "type": "integer"
+          },
+          "integer_tolerance": {
+            "default": 1e-08,
+            "minimum": 0,
+            "type": "number"
+          },
+          "missing_feature_policy": {
+            "default": "error",
+            "enum": [
+              "error",
+              "drop"
+            ],
+            "type": "string"
+          },
+          "mitochondrial_features": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ],
+            "uniqueItems": true
+          },
+          "mitochondrial_pattern": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pattern_ignore_case": {
+            "default": false,
+            "type": "boolean"
+          },
+          "require_integer_counts": {
+            "default": true,
+            "type": "boolean"
+          },
+          "ribosomal_features": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ],
+            "uniqueItems": true
+          },
+          "ribosomal_pattern": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "inputs": [
         {
           "name": "matrix",
@@ -157,6 +279,81 @@
           "qc_features",
           "summary"
         ]
+      },
+      "public_interface": {
+        "intent": [
+          "rna",
+          "qc",
+          "metrics"
+        ],
+        "inputs": [
+          {
+            "name": "matrix",
+            "label": "Matrix",
+            "help": "RNA counts with feature IDs matching the supplied gene lists or regular expressions."
+          }
+        ],
+        "parameters": [
+          {
+            "name": "chunk_size",
+            "type": "int",
+            "help": "Number of cells processed per block. Reduce this to use less working memory."
+          },
+          {
+            "name": "integer_tolerance",
+            "type": "dbl",
+            "help": "Maximum allowed absolute deviation from the nearest integer when checking count values."
+          },
+          {
+            "name": "missing_feature_policy",
+            "type": "choice",
+            "help": "How to handle requested QC features that are absent from this matrix."
+          },
+          {
+            "name": "mitochondrial_features",
+            "type": "string_vec",
+            "help": "Explicit mitochondrial feature IDs to include in the per-cell QC calculation."
+          },
+          {
+            "name": "mitochondrial_pattern",
+            "type": "string",
+            "help": "Regular expression matching mitochondrial features in the input identifier convention."
+          },
+          {
+            "name": "pattern_ignore_case",
+            "type": "bool",
+            "help": "Ignore letter case when matching feature IDs to the QC patterns."
+          },
+          {
+            "name": "require_integer_counts",
+            "type": "bool",
+            "help": "Check for integer-like values before calculating QC. Use raw counts for library statistics."
+          },
+          {
+            "name": "ribosomal_features",
+            "type": "string_vec",
+            "help": "Explicit ribosomal feature IDs to include in the per-cell QC calculation."
+          },
+          {
+            "name": "ribosomal_pattern",
+            "type": "string",
+            "help": "Regular expression matching ribosomal features in the input identifier convention."
+          }
+        ],
+        "outputs": [
+          {
+            "name": "metrics",
+            "description": "Per-cell library size, detected features and QC measures for the requested gene groups."
+          },
+          {
+            "name": "qc_features",
+            "description": "Feature membership used to compute mitochondrial and ribosomal QC measures."
+          },
+          {
+            "name": "summary",
+            "description": "Counts and quality-control settings for assessing the analyzed matrix."
+          }
+        ]
       }
     },
     {
@@ -189,7 +386,80 @@
           }
         }
       ],
-      "params_schema": {"additionalProperties":false,"properties":{"batch_key":{"type":["string","null"]},"chunk_size":{"default":2.56e2,"maximum":1e5,"minimum":1e0,"type":"integer"},"exclude_features":{"items":{"type":"string"},"type":["array","null"],"uniqueItems":true},"feature_type":{"type":["string","null"]},"max_mean":{"minimum":0,"type":["number","null"]},"method":{"default":"vst","enum":["vst","dispersion","variance"],"type":"string"},"min_dispersion":{"minimum":0,"type":["number","null"]},"min_mean":{"minimum":0,"type":["number","null"]},"n_features":{"default":2e3,"maximum":1e6,"minimum":1e0,"type":"integer"},"seed":{"default":1e0,"type":"integer"}},"type":"object"},
+      "params_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "batch_key": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "chunk_size": {
+            "default": 256.0,
+            "maximum": 100000.0,
+            "minimum": 1.0,
+            "type": "integer"
+          },
+          "exclude_features": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ],
+            "uniqueItems": true
+          },
+          "feature_type": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "max_mean": {
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "method": {
+            "default": "vst",
+            "enum": [
+              "vst",
+              "dispersion",
+              "variance"
+            ],
+            "type": "string"
+          },
+          "min_dispersion": {
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "min_mean": {
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "n_features": {
+            "default": 2000.0,
+            "maximum": 1000000.0,
+            "minimum": 1.0,
+            "type": "integer"
+          },
+          "seed": {
+            "default": 1.0,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "inputs": [
         {
           "name": "matrix",
@@ -236,7 +506,82 @@
             "feature_type"
           ]
         }
-      ]
+      ],
+      "public_interface": {
+        "intent": [
+          "hvg",
+          "select"
+        ],
+        "inputs": [
+          {
+            "name": "matrix",
+            "label": "Matrix",
+            "help": "Expression values with aligned feature annotations. Match the input scale to the ranking method."
+          }
+        ],
+        "parameters": [
+          {
+            "name": "batch_key",
+            "type": "string",
+            "help": "Leave unset. This implementation rejects batch-aware feature selection."
+          },
+          {
+            "name": "chunk_size",
+            "type": "int",
+            "help": "Number of feature rows read per block. Reduce this to limit working memory across many cells."
+          },
+          {
+            "name": "exclude_features",
+            "type": "string_vec",
+            "help": "Feature IDs to remove from consideration before ranking variability."
+          },
+          {
+            "name": "feature_type",
+            "type": "string",
+            "help": "Restrict ranking to rows matching this matrix annotation, for example gene."
+          },
+          {
+            "name": "max_mean",
+            "type": "dbl",
+            "help": "Upper bound on mean expression for a gene to be eligible."
+          },
+          {
+            "name": "method",
+            "type": "choice",
+            "help": "Rank genes by variance stabilization, dispersion or raw variance. These rankings can select different genes."
+          },
+          {
+            "name": "min_dispersion",
+            "type": "dbl",
+            "help": "Minimum dispersion used to filter candidate variable genes."
+          },
+          {
+            "name": "min_mean",
+            "type": "dbl",
+            "help": "Lower bound on mean expression for a gene to be eligible."
+          },
+          {
+            "name": "n_features",
+            "type": "int",
+            "help": "Maximum number of variable features to select after eligibility filtering."
+          },
+          {
+            "name": "seed",
+            "type": "int",
+            "help": "Random seed for reproducible sampling or initialization under the same runtime."
+          }
+        ],
+        "outputs": [
+          {
+            "name": "selected_features",
+            "description": "Gene-level variability statistics and selection indicators for downstream dimension reduction."
+          },
+          {
+            "name": "fit_summary",
+            "description": "Ranking method and feature-selection counts for checking the requested selection."
+          }
+        ]
+      }
     },
     {
       "name": "matrix_log_normalize",
@@ -268,7 +613,33 @@
           }
         }
       ],
-      "params_schema": {"additionalProperties":false,"properties":{"chunk_size":{"default":2e3,"maximum":1e6,"minimum":1e0,"type":"integer"},"output_matrix_id":{"type":["string","null"]},"overwrite":{"default":false,"type":"boolean"},"scale_factor":{"default":1e4,"exclusiveMinimum":0,"type":"number"}},"type":"object"},
+      "params_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "chunk_size": {
+            "default": 2000.0,
+            "maximum": 1000000.0,
+            "minimum": 1.0,
+            "type": "integer"
+          },
+          "output_matrix_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "overwrite": {
+            "default": false,
+            "type": "boolean"
+          },
+          "scale_factor": {
+            "default": 10000.0,
+            "exclusiveMinimum": 0,
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
       "parameter_bindings": [
         {
           "affix": "_log1p_cp",
@@ -316,6 +687,52 @@
           "matrix",
           "summary"
         ]
+      },
+      "public_interface": {
+        "intent": [
+          "matrix",
+          "log",
+          "normalize"
+        ],
+        "inputs": [
+          {
+            "name": "matrix",
+            "label": "Matrix",
+            "help": "Nonnegative counts with cells as columns. Library sizes are computed across features."
+          }
+        ],
+        "parameters": [
+          {
+            "name": "chunk_size",
+            "type": "int",
+            "help": "Number of cells processed per block. Reduce this to use less working memory."
+          },
+          {
+            "name": "output_matrix_id",
+            "type": "string",
+            "help": "Identifier for the new matrix in the bundle. Choose an unused name."
+          },
+          {
+            "name": "overwrite",
+            "type": "bool",
+            "help": "Permit replacement of an existing output with the requested identifier where supported."
+          },
+          {
+            "name": "scale_factor",
+            "type": "dbl",
+            "help": "Target library size before applying log1p to normalized counts."
+          }
+        ],
+        "outputs": [
+          {
+            "name": "matrix",
+            "description": "Log1p values after scaling each cell by its library size and the target scale factor."
+          },
+          {
+            "name": "summary",
+            "description": "Normalization settings and library-size diagnostics for the transformed cells."
+          }
+        ]
       }
     },
     {
@@ -349,54 +766,54 @@
         }
       ],
       "params_schema": {
-    "type": "object",
-    "properties": {
-      "scale_factor": {
-        "type": "number",
-        "exclusiveMinimum": 0,
-        "default": 1
-      },
-      "transform": {
-        "type": "string",
-        "enum": [
-          "identity",
-          "log1p"
+        "type": "object",
+        "properties": {
+          "scale_factor": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "default": 1
+          },
+          "transform": {
+            "type": "string",
+            "enum": [
+              "identity",
+              "log1p"
+            ],
+            "default": "identity"
+          },
+          "input_domain": {
+            "type": "string",
+            "enum": [
+              "nonnegative",
+              "signed"
+            ],
+            "default": "nonnegative"
+          },
+          "output_matrix_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "output_layer": {
+            "type": "string",
+            "minLength": 1
+          },
+          "overwrite": {
+            "type": "boolean",
+            "default": false
+          },
+          "chunk_size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000,
+            "default": 256
+          }
+        },
+        "required": [
+          "output_matrix_id",
+          "output_layer"
         ],
-        "default": "identity"
+        "additionalProperties": false
       },
-      "input_domain": {
-        "type": "string",
-        "enum": [
-          "nonnegative",
-          "signed"
-        ],
-        "default": "nonnegative"
-      },
-      "output_matrix_id": {
-        "type": "string",
-        "minLength": 1
-      },
-      "output_layer": {
-        "type": "string",
-        "minLength": 1
-      },
-      "overwrite": {
-        "type": "boolean",
-        "default": false
-      },
-      "chunk_size": {
-        "type": "integer",
-        "minimum": 1,
-        "maximum": 1000000,
-        "default": 256
-      }
-    },
-    "required": [
-      "output_matrix_id",
-      "output_layer"
-    ],
-    "additionalProperties": false
-  },
       "inputs": [
         {
           "name": "matrix",
@@ -433,6 +850,67 @@
         "summary": [
           "matrix",
           "summary"
+        ]
+      },
+      "public_interface": {
+        "intent": [
+          "matrix",
+          "scale",
+          "transform"
+        ],
+        "inputs": [
+          {
+            "name": "matrix",
+            "label": "Matrix",
+            "help": "Feature-by-cell matrix identifier or compatible staged matrix reference."
+          }
+        ],
+        "parameters": [
+          {
+            "name": "scale_factor",
+            "type": "dbl",
+            "help": "Constant multiplier applied to matrix values as part of the selected transformation."
+          },
+          {
+            "name": "transform",
+            "type": "choice",
+            "help": "Elementwise transformation applied with the scale factor. Identity leaves the scaling linear."
+          },
+          {
+            "name": "input_domain",
+            "type": "choice",
+            "help": "Allowed sign of input values. Select a domain compatible with the transform."
+          },
+          {
+            "name": "output_matrix_id",
+            "type": "string",
+            "help": "Identifier for the new matrix in the bundle. Choose an unused name."
+          },
+          {
+            "name": "output_layer",
+            "type": "string",
+            "help": "Layer label describing the transformed values to downstream consumers."
+          },
+          {
+            "name": "overwrite",
+            "type": "bool",
+            "help": "Permit replacement of an existing output with the requested identifier where supported."
+          },
+          {
+            "name": "chunk_size",
+            "type": "int",
+            "help": "Number of cells processed per block. Reduce this to use less working memory."
+          }
+        ],
+        "outputs": [
+          {
+            "name": "matrix",
+            "description": "Transformed feature values on the original cell axis under the new matrix ID and layer."
+          },
+          {
+            "name": "summary",
+            "description": "Transformation settings and matrix dimensions for checking the derived layer."
+          }
         ]
       }
     }
