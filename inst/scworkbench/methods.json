@@ -1,0 +1,79 @@
+{
+  "scwbrna::cell_suffix_label": {
+    "purpose": "Build a categorical cell vector by parsing cell_id suffix tokens.",
+    "assumptions": "Use full cell IDs and a separator that distinguishes the final token.",
+    "algorithm": "Extract the last suffix and optionally look it up in a named mapping.",
+    "definition": "A missing separator leaves the full ID. Unknown or blank mapped labels receive default_label.",
+    "outputs": "labels — Categorical label assigned to each cell from its ID suffix. label_table — Cell ID, extracted suffix and assigned label for checking the mapping.",
+    "computation": "One string operation per cell on CPU.",
+    "reproducibility": "Deterministic for fixed axes and inputs. Preserve feature selection and matrix scale.",
+    "compatibility": "Use for labels encoded in barcodes. Check against the sample key.",
+    "limitations": "A suffix is not independent evidence of cell identity.",
+    "references": "R base sub and named vector indexing.",
+    "capabilities": {
+      "transformation": "suffix_lookup"
+    }
+  },
+  "scwbrna::rna_qc_metrics": {
+    "purpose": "Calculate count depth, detected-feature count, and explicitly defined mitochondrial/ribosomal metrics without filtering cells.",
+    "assumptions": "Supply nonnegative counts and explicit feature definitions for optional QC categories.",
+    "algorithm": "Sum each cell and count features above zero. Sum the selected subsets independently.",
+    "definition": "Subset percentages equal 100 times subset counts divided by total counts. A zero total gives zero percent.",
+    "outputs": "metrics — Per-cell library size, detected features and QC measures for the requested gene groups. qc_features — Feature membership used to compute mitochondrial and ribosomal QC measures. summary — Counts and quality-control settings for assessing the analyzed matrix.",
+    "computation": "CPU matrix summaries over the requested feature and cell axes.",
+    "reproducibility": "Deterministic for fixed axes and inputs. Preserve feature selection and matrix scale.",
+    "compatibility": "Percentages range from zero to 100. Inspect zero denominators separately.",
+    "limitations": "No automatic mitochondrial annotation, exclusion or filtering.",
+    "references": "R Matrix package documentation for sparse matrix summaries.",
+    "capabilities": {
+      "transformation": "quality_control"
+    }
+  },
+  "scwbrna::hvg_select": {
+    "purpose": "Select highly variable features from typed matrix slices and authenticated matrix-bound annotations.",
+    "assumptions": "Use the intended expression scale and annotation filters.",
+    "algorithm": "Rank passing features by decreasing score, then variance and feature ID.",
+    "definition": "Variance uses n minus one. Dispersion divides variance by mean floored at machine epsilon. The vst score is log1p of nonnegative dispersion.",
+    "outputs": "selected_features — Gene-level variability statistics and selection indicators for downstream dimension reduction. fit_summary — Ranking method and feature-selection counts for checking the requested selection.",
+    "computation": "CPU matrix summaries over the requested feature and cell axes.",
+    "reproducibility": "Deterministic for fixed axes and inputs. Preserve feature selection and matrix scale.",
+    "compatibility": "The vst option is a dispersion transform and differs from the Seurat fitted mean-variance trend.",
+    "limitations": "Mean and score thresholds depend on matrix scale. Review selection size after filtering.",
+    "references": "R Matrix package documentation for sparse matrix summaries.",
+    "capabilities": {
+      "transformation": "feature_selection",
+      "ranking": "variance_or_dispersion"
+    }
+  },
+  "scwbrna::matrix_log_normalize": {
+    "purpose": "Create an authenticated fragment-backed log1p(counts / library_size * scale_factor) matrix.",
+    "assumptions": "Use nonnegative counts. Choose the cells and library feature universe before fitting.",
+    "algorithm": "Divide each column by its sum, rescale and apply the natural log of one plus the value.",
+    "definition": "For a positive library total L the output is log1p(x * scale_factor / L). Zero-count columns remain zero.",
+    "outputs": "matrix — Log1p values after scaling each cell by its library size and the target scale factor. summary — Normalization settings and library-size diagnostics for the transformed cells.",
+    "computation": "CPU column chunks. Each normalized block is dense before writing.",
+    "reproducibility": "Deterministic for fixed axes and inputs. Preserve feature selection and matrix scale.",
+    "compatibility": "Use this scale for LogNormalize analyses with the same denominator and scale factor.",
+    "limitations": "Changing the features used for the denominator changes normalized values. This does not correct batch effects.",
+    "references": "R base log1p and Matrix colSums.",
+    "capabilities": {
+      "transformation": "log_normalize",
+      "scale": "log1p"
+    }
+  },
+  "scwbrna::matrix_scale_transform": {
+    "purpose": "Apply scale_factor*x or log1p(scale_factor*x) without column normalization; preserve continuous values and explicit layer semantics.",
+    "assumptions": "Supply a matrix on a known scale and choose a layer label consistent with the transformed values.",
+    "algorithm": "Multiply each element by a common scalar with optional natural log transformation.",
+    "definition": "Return factor times x or log1p of that product. No division by a library total occurs.",
+    "outputs": "matrix — Transformed feature values on the original cell axis under the new matrix ID and layer. summary — Transformation settings and matrix dimensions for checking the derived layer.",
+    "computation": "CPU matrix summaries over the requested feature and cell axes.",
+    "reproducibility": "Deterministic for fixed axes and inputs. Preserve feature selection and matrix scale.",
+    "compatibility": "Use for a known global conversion. Use matrix_log_normalize for per-cell library scaling.",
+    "limitations": "Applying another logarithm to already logged values changes their interpretation.",
+    "references": "R base Arithmetic and log1p.",
+    "capabilities": {
+      "transformation": "global_scaling"
+    }
+  }
+}
