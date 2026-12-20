@@ -87,3 +87,15 @@ The [operation index](inst/scworkbench/examples.tsv) links every operation
 to its installed example. With this pack active, use
 `wb$guide("scwbrna::cell_suffix_label")` in scwbClient to see the call template,
 argument guidance and installed script path.
+
+## Matrix measurements
+
+Declare raw inputs with `layer = "counts"` on import. RNA QC requires
+`feature_type = "gene"`. Library normalization accepts counts across feature
+types and publishes the measurement `log1p_relative_counts`. Its display
+layer still records the scale factor. The resulting gene matrix is suitable
+for the Seurat-style Wilcoxon operations in scwbStatistics.
+
+`matrix_scale_transform` accepts numeric layers subject to its requested
+input domain. Choosing an output layer label cannot certify that this
+elementwise transform performed library normalization.

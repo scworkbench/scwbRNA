@@ -217,6 +217,7 @@
         {
           "name": "matrix",
           "kind": "matrix",
+          "matrix_contract": {"measurement": "counts", "feature_types": ["gene"]},
           "participation": "selected",
           "read_mode": "ordered_cells",
           "block_size_parameter": "chunk_size",
@@ -684,6 +685,7 @@
         {
           "name": "matrix",
           "kind": "matrix",
+          "matrix_contract": {"measurement": "counts"},
           "participation": "selected",
           "read_mode": "ordered_cells",
           "block_size_parameter": "chunk_size",
@@ -694,6 +696,7 @@
         {
           "name": "matrix",
           "kind": "matrix",
+          "measurement": "log1p_relative_counts",
           "axis_source": "matrix",
           "matrix_id_parameter": "output_matrix_id",
           "overwrite_parameter": "overwrite",
@@ -849,6 +852,7 @@
         {
           "name": "matrix",
           "kind": "matrix",
+          "matrix_contract": {"layers": "any"},
           "participation": "selected",
           "read_mode": "ordered_cells",
           "block_size_parameter": "chunk_size",
