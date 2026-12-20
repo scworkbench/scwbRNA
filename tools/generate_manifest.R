@@ -1,3 +1,4 @@
+# Historical v3 fixture generator. Never replace the current-contract manifest.
 args <- commandArgs(trailingOnly = TRUE)
 root <- if (length(args)) normalizePath(args[[1]], mustWork = TRUE) else
   normalizePath(".", mustWork = TRUE)
@@ -209,6 +210,6 @@ manifest <- list(schema_version = "scworkbench.operation_pack.v3",
     pack_abi = list(minimum = "3", maximum = "3")),
   entry_point = "scwbRNA::register_operation_pack",
   operations = list(cell_suffix, rna_qc, hvg, normalize))
-target <- file.path(root, "inst", "scworkbench", "operation-pack.json")
+target <- file.path(root, "inst", "scworkbench", "operation-pack.legacy-v3.json")
 writeChar(scworkbench:::.wb_operation_pack_canonical_json(manifest), target,
   eos = NULL, useBytes = TRUE)

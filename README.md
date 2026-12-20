@@ -11,12 +11,38 @@ wb_session_run_op(session, bundle, "scwbrna::hvg_select", inputs = list(
   matrix = "RNA", n_features = 2000L, feature_type = "gene"))
 ```
 
-All five methods retain their full scientific parameter schemas, defaults and
-arithmetic. Labels use an explicit selected-session-axis reader. QC owns explicit
+## Variable genes and peaks in 0.2.0
+
+**The default scoring formula changed.** In 0.2.0, `method = "vst"` runs
+Seurat 5 FindVariableFeatures on raw gene or ATAC peak counts. To reproduce
+0.1.0 results that used the old default or requested `"vst"`, choose
+`method = "log_dispersion"`. Use the original pinned pack for exact historical
+replay, including the original method label. Variance and dispersion are unchanged.
+
+With scwbClient and scwbRNA loaded, pass the desired cells to the selection
+operation. For example, select peaks on a subset of cells and retain the result.
+
+```r
+fit <- wb$ops$scwbrna$hvg_select(matrix = counts, cell_ids = cells,
+  method = "vst", n_features = 20000L)
+keys <- wb$keep(ranking = fit$selected_features, summary = fit$fit_summary)
+ranking <- wb$data(wb$get(keys$ranking$key))
+ids <- scwbRNA::selected_feature_ids(ranking)
+```
+
+Use `ids` in downstream `features` arguments. For original matrix order use
+`input_ids[input_ids %in% ids]` and match ranks by ID. The retained table
+contains every candidate, its score, rank and selection flag. The helper
+returns an ID vector without registering a separate feature set.
+
+VST fits one mean–variance trend over all candidates after feature exclusions.
+Thresholds filter the resulting scores. The fit holds the sparse count matrix
+in memory. Chunk size controls reads only. A small or constant dataset can
+fail to support a trend. Batch-aware selection is unsupported.
+
+Labels use an explicit selected-session-axis reader. QC owns explicit
 and pattern-selected mitochondrial/ribosomal groups, optional metric groups,
-integer-count validation and zero-count percentage conventions. HVG reads declared
-matrix feature annotations and preserves its formulas, ranking and filters;
-batch-aware selection remains explicitly unsupported.
+integer-count validation and zero-count percentage conventions.
 
 `matrix_log_normalize` computes `log1p(counts / library_size * scale_factor)`
 with its original CP10k default and zero-library convention.

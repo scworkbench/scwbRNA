@@ -24,14 +24,18 @@
     features <- setdiff(features, as.character(params$exclude_features))
   .rna_assert(length(features) > 0L,
     "hvg_select: no features available after filters")
-  stats <- .rna_feature_stats(readers$matrix_chunks, all_features, cells,
-    params$chunk_size %||% 256L)
-  stats <- stats[stats$feature_id %in% features, , drop = FALSE]
   method <- as.character(params$method %||% "vst")[1]
+  chunk <- as.integer(params$chunk_size %||% 256L)
+  if (method == "vst") {
+    stats <- .rna_vst(readers$matrix_chunks, all_features, features, cells, chunk)
+  } else {
+    stats <- .rna_feature_stats(readers$matrix_chunks, all_features, cells, chunk)
+    stats <- stats[stats$feature_id %in% features, , drop = FALSE]
+  }
   stats$dispersion <- stats$variance / pmax(stats$mean, .Machine$double.eps)
-  stats$score <- if (identical(method, "variance")) stats$variance else if (
-    identical(method, "dispersion")) stats$dispersion else
-    log1p(pmax(stats$dispersion, 0))
+  stats$score <- switch(method, vst = stats$score, variance = stats$variance,
+    dispersion = stats$dispersion, log_dispersion = log1p(pmax(stats$dispersion, 0)),
+    stop("Unknown selection method"))
   stats$method <- method
   matrix_id <- as.character(annotations$matrix_id)[1]
   stats$matrix_id <- matrix_id
@@ -40,7 +44,8 @@
   if (!is.null(params$max_mean)) passes <- passes & stats$mean <= params$max_mean
   if (!is.null(params$min_dispersion)) passes <- passes &
     stats$score >= params$min_dispersion
-  ord <- order(!passes, -stats$score, -stats$variance, stats$feature_id,
+  ord <- if (method == "vst") order(!passes, stats$native_rank) else
+    order(!passes, -stats$score, -stats$variance, stats$feature_id,
     na.last = TRUE)
   rank <- integer(nrow(stats)); rank[ord] <- seq_along(ord)
   selected <- ord[passes[ord]]

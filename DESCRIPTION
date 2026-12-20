@@ -1,13 +1,13 @@
 Package: scwbRNA
 Type: Package
 Title: Provisional RNA Operation Pack for scworkbench
-Version: 0.1.0
+Version: 0.2.0
 Authors@R: person("scworkbench", "Team", role = c("aut", "cre"), email = "noreply@example.org")
 Description: Provisional independently installable RNA QC, feature-selection,
     cell annotation, and fragment-backed normalization operations for
     scworkbench operation-pack current contract.
 License: MIT + file LICENSE
 Encoding: UTF-8
-Imports: Matrix, scworkbench
+Imports: Matrix, methods, scworkbench, Seurat (>= 5.0.0), SeuratObject (>= 5.0.0)
 Suggests: DBI, jsonlite, fs
 RoxygenNote: 7.3.2

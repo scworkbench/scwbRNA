@@ -38,9 +38,16 @@ test_scwbrna_scientific_equivalence_contract <- function() {
   expected <- readRDS(file.path(.scwbrna_test_root, "fixtures/current_scientific_values.rds"))
   inputs <- list(cell_suffix_label = list(sep = "-", mapping = list(A = "sample_a", B = "sample_b"), default_label = "other"),
     rna_qc_metrics = list(matrix = "RNA", mitochondrial_pattern = "^mt-", ribosomal_pattern = "^rpl", chunk_size = 2L),
-    hvg_select = list(matrix = "RNA", n_features = 2L, feature_type = "gene", chunk_size = 2L),
+    hvg_select = list(matrix = "RNA", method = "log_dispersion", n_features = 2L, feature_type = "gene", chunk_size = 2L),
     matrix_log_normalize = list(matrix = "RNA", output_matrix_id = "RNA_log", scale_factor = 1000, chunk_size = 2L),
     matrix_scale_transform = list(matrix = "RNA", output_matrix_id = "RNA_scaled", output_layer = "scaled_counts", scale_factor = 2, chunk_size = 2L))
+  # Historical fixture has the old method label. Preserve all numerical expectations.
+  for (out in c("selected_features","fit_summary")) {
+    old <- expected$hvg_select$outputs[[out]]
+    stopifnot(all(old$table$method == "vst"), identical(old$meta$method,"vst"))
+    old$table$method[] <- old$meta$method <- "log_dispersion"
+    expected$hvg_select$outputs[[out]] <- old
+  }
   for (name in names(inputs)) {
     audited <- scworkbench::wb_operation_pack_sdk_run(x$bundle, paste0("scwbrna::", name), c(inputs[[name]], list(min_cells = 1L)))
     if (!audited$ok) stop(audited$error)
@@ -84,7 +91,7 @@ test_scwbrna_hvg_batch_key_rejection_contract <- function() {
   run <- function(batch_key) scworkbench::wb_session_run_op(
     scworkbench::wb_session_new(), x$bundle, "scwbrna::hvg_select",
     inputs = list(matrix = "RNA", cell_set = "all", min_cells = 1L,
-      n_features = 2L, method = "vst", batch_key = batch_key,
+      n_features = 2L, method = "log_dispersion", batch_key = batch_key,
       feature_type = "gene", chunk_size = 2L))
 
   # Null and omission remain the v3 representations of no batch key (omission
@@ -163,7 +170,7 @@ test_scwbrna_promotion_reopen_contract <- function() {
       min_cells = 1L, sep = "-", default_label = "unknown"))
   run <- scworkbench::wb_session_run_op(suffix$session,
     x$bundle, "scwbrna::hvg_select", inputs = list(matrix = "RNA",
-      cell_set = "all", min_cells = 1L, n_features = 2L,
+      cell_set = "all", min_cells = 1L, method = "log_dispersion", n_features = 2L,
       feature_type = "gene", chunk_size = 2L))
   promoted <- scworkbench::wb_session_promote_current(x$bundle, run$session,
     outputs = c("labels", "label_table", "selected_features", "fit_summary"),

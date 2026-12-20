@@ -1,0 +1,34 @@
+test_scwbrna_vst <- function() {
+  set.seed(4)
+  cells <- paste0("cell",1:130)
+  features <- paste0("peak",1:300)
+  mat <- matrix(rpois(39000, rep(seq(.05,4,length.out=300),130)),
+    nrow=300,dimnames=list(features,cells))
+  mat[2,] <- mat[1,]
+  mat[300,] <- 0
+  mat <- Matrix::Matrix(mat,sparse=TRUE)
+  chosen <- cells[1:120]
+  ref <- SeuratObject::CreateSeuratObject(mat[,chosen], assay="peaks")
+  ref <- Seurat::FindVariableFeatures(ref,selection.method="vst",nfeatures=80L,verbose=FALSE)
+  truth <- SeuratObject::VariableFeatures(ref[["peaks"]])
+  h <- ref[["peaks"]][[]]
+  root <- tempfile()
+  b <- scworkbench::wb_init_bundle(root)
+  on.exit({scworkbench::wb_close_bundle(b);unlink(root,recursive=TRUE)})
+  scworkbench::wb_operation_pack_load("scwbRNA")
+  scworkbench::wb_define_cells(b,cells)
+  scworkbench::wb_set_create(b,"chosen",chosen)
+  for(kind in c("peak","gene")) {
+    scworkbench::wb_attach_matrix(b,kind,mat,feature_type=kind)
+    z <- scworkbench::wb_session_run_op(scworkbench::wb_session_new(),b,"scwbrna::hvg_select",
+      inputs=list(matrix=kind,cell_set="set:chosen",n_features=80L,
+          chunk_size=if(kind=="gene") 500L else 37L))
+    tab <- z$run$outputs$selected_features$table
+    stopifnot(identical(selected_feature_ids(tab[nrow(tab):1,]),truth),
+      identical(tab$score,h[tab$feature_id,"vf_vst_counts_variance.standardized"]),
+      identical(tab$rank[tab$selected],as.integer(h[truth,"vf_vst_counts_rank"])),
+      identical(tab$score[match(features[1],tab$feature_id)],tab$score[match(features[2],tab$feature_id)]))
+    scworkbench::wb_session_discard(z$session)
+  }
+  TRUE
+}

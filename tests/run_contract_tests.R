@@ -6,6 +6,7 @@ source(file.path(.scwbrna_test_root, "test_rna_pack_contract.R"),
   local = FALSE)
 source(file.path(.scwbrna_test_root, "test_matrix_scale_transform_contract.R"),
   local = FALSE)
+source(file.path(.scwbrna_test_root,"test_vst.R"),local=FALSE)
 tests <- sort(ls(pattern = "^test_", envir = .GlobalEnv))
 failed <- character()
 for (name in tests) {

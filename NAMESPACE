@@ -1,1 +1,2 @@
 export(register_operation_pack)
+export(selected_feature_ids)

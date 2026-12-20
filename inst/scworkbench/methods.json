@@ -30,19 +30,19 @@
     }
   },
   "scwbrna::hvg_select": {
-    "purpose": "Select highly variable features from typed matrix slices and authenticated matrix-bound annotations.",
-    "assumptions": "Use the intended expression scale and annotation filters.",
-    "algorithm": "Rank passing features by decreasing score, then variance and feature ID.",
-    "definition": "Variance uses n minus one. Dispersion divides variance by mean floored at machine epsilon. The vst score is log1p of nonnegative dispersion.",
-    "outputs": "selected_features — Gene-level variability statistics and selection indicators for downstream dimension reduction. fit_summary — Ranking method and feature-selection counts for checking the requested selection.",
-    "computation": "CPU matrix summaries over the requested feature and cell axes.",
-    "reproducibility": "Deterministic for fixed axes and inputs. Preserve feature selection and matrix scale.",
-    "compatibility": "The vst option is a dispersion transform and differs from the Seurat fitted mean-variance trend.",
-    "limitations": "Mean and score thresholds depend on matrix scale. Review selection size after filtering.",
-    "references": "R Matrix package documentation for sparse matrix summaries.",
+    "purpose": "Select variable genes or ATAC peaks by Seurat VST, dispersion, log dispersion or variance.",
+    "assumptions": "VST requires nonnegative raw integer counts. Select the intended cell subset before fitting.",
+    "algorithm": "Seurat 5 FindVariableFeatures fits one mean-variance trend across candidate features. Exclusions precede fitting. Thresholds apply after scoring. VST preserves Seurat tie order.",
+    "definition": "VST uses standardized variance with Seurat defaults. Dispersion is sample variance divided by mean floored at machine epsilon. log_dispersion is log1p of nonnegative dispersion.",
+    "outputs": "selected_features contains feature_id, rank, score and selected. Use scwbRNA::selected_feature_ids(wb$data(result)) to pass selected IDs to features. fit_summary reports the method and selection counts.",
+    "computation": "VST reads blocks into a single sparse matrix in memory. Other methods compute block summaries.",
+    "reproducibility": "Keep input order and Seurat version. Floating point differences can reorder near ties.",
+    "compatibility": "Since 0.2.0 vst means Seurat VST. For the pre-0.2.0 vst formula explicitly choose log_dispersion.",
+    "limitations": "Too few variable features can prevent trend fitting. Batch-aware selection is unavailable.",
+    "references": "Seurat FindVariableFeatures, selection.method = vst.",
     "capabilities": {
       "transformation": "feature_selection",
-      "ranking": "variance_or_dispersion"
+      "ranking": "seurat_vst_variance_or_dispersion"
     }
   },
   "scwbrna::matrix_log_normalize": {
