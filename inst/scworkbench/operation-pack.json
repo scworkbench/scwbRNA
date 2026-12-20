@@ -91,6 +91,11 @@
             "help": "Label for a suffix absent from the supplied mapping or mapped to an empty label."
           },
           {
+            "scientific": {
+              "role": "label_mapping",
+              "scope": "session_cells",
+              "result": "label_table"
+            },
             "name": "mapping",
             "type": "list",
             "help": "Object mapping suffix strings to group labels. Omit to use the suffix itself."

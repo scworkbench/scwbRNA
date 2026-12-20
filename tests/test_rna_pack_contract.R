@@ -165,9 +165,15 @@ test_scwbrna_promotion_reopen_contract <- function() {
   .rna_activate(); x <- .rna_fixture()
   on.exit({try(scworkbench::wb_close_bundle(x$bundle), silent = TRUE);
     unlink(x$root, recursive = TRUE, force = TRUE)}, add = TRUE)
+  invalid <- try(scworkbench::wb_session_run_op(scworkbench::wb_session_new(),
+    x$bundle, "scwbrna::cell_suffix_label",
+    inputs = list(mapping = list(A = "first", A = "second"))), silent = TRUE)
+  stopifnot(inherits(invalid, "try-error"))
   suffix <- scworkbench::wb_session_run_op(scworkbench::wb_session_new(),
     x$bundle, "scwbrna::cell_suffix_label", inputs = list(cell_set = "all",
-      min_cells = 1L, sep = "-", default_label = "unknown"))
+      min_cells = 1L, sep = "-", mapping = list(A = "first"), default_label = "unknown"))
+  record <- suffix$run$inputs$scientific_arguments$mapping
+  stopifnot(identical(record$codebook, list(A = "first")), record$origin == "manual")
   run <- scworkbench::wb_session_run_op(suffix$session,
     x$bundle, "scwbrna::hvg_select", inputs = list(matrix = "RNA",
       cell_set = "all", min_cells = 1L, method = "log_dispersion", n_features = 2L,
