@@ -11,6 +11,9 @@ test_matrix_scale_transform_contract <- function(output_root = tempfile("rna-sca
     dimnames=list(features,cells))
   wb_attach_matrix(b,'source',Matrix::Matrix(x,sparse=TRUE),cell_ids=cells,
     layer='relative_expression',feature_type='gene')
+  # The same proportions on a genuine integer count scale.
+  wb_attach_matrix(b,'counts',Matrix::Matrix(4*x,sparse=TRUE),cell_ids=cells,
+    layer='counts',feature_type='gene')
   signed<-x;signed[1,'c4']<--.25
   wb_attach_matrix(b,'signed',Matrix::Matrix(signed,sparse=TRUE),cell_ids=cells,
     layer='continuous_scores',feature_type='gene')
@@ -69,9 +72,13 @@ test_matrix_scale_transform_contract <- function(output_root = tempfile("rna-sca
   stopifnot(identical(signed_actual,signed*2))
   pp<-wb_session_promote_current(b,signed_run$session,outputs='summary');stopifnot(all(pp$promoted$status=='ok'))
   invisible(wb_session_discard(signed_run$session))
+  bad<-tryCatch(wb_session_run_op(wb_session_new(),b,'scwbrna::matrix_log_normalize',
+    inputs=list(matrix='source',output_matrix_id='invalid',chunk_size=2L,min_cells=1L)),
+    error=identity)
+  stopifnot(inherits(bad,'error'),grepl('relative_expression',conditionMessage(bad),fixed=TRUE))
   # The original normalizer's default remains library division then CP10k/log1p.
   normal<-wb_session_run_op(wb_session_new(),b,'scwbrna::matrix_log_normalize',inputs=list(
-    matrix='source',output_matrix_id='normal_default',chunk_size=2L,min_cells=1L))
+    matrix='counts',output_matrix_id='normal_default',chunk_size=2L,min_cells=1L))
   normal_expected<-matrix(c(log(2501),log(7501),0,0,log(5001),log(5001),
     log(2501),log(7501),0,log(5001),0,log(5001),0,0,0),3,dimnames=list(features,cells))
   stopifnot(max(abs(as.matrix(wb_slice(normal$session$staging_bundle,'normal_default'))-normal_expected))<1e-14,
