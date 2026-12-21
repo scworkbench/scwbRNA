@@ -113,7 +113,24 @@
           },
           {
             "name": "label_table",
-            "description": "Cell ID, extracted suffix and assigned label for checking the mapping."
+            "description": "Cell ID, extracted suffix and assigned label for checking the mapping.",
+            "columns": [
+              {
+                "name": "cell_id",
+                "type": "character",
+                "description": "Full session cell identifier."
+              },
+              {
+                "name": "suffix",
+                "type": "character",
+                "description": "Text following the last separator, or the full ID if absent."
+              },
+              {
+                "name": "label",
+                "type": "character",
+                "description": "Assigned category after mapping and fallback, or the suffix without a mapping."
+              }
+            ]
           }
         ]
       }
@@ -353,11 +370,80 @@
           },
           {
             "name": "qc_features",
-            "description": "Feature membership used to compute mitochondrial and ribosomal QC measures."
+            "description": "Feature membership used to compute mitochondrial and ribosomal QC measures.",
+            "columns": [
+              {
+                "name": "feature_id",
+                "type": "character",
+                "description": "Feature ID from the input matrix."
+              },
+              {
+                "name": "metric_group",
+                "type": "character",
+                "description": "Mitochondrial or ribosomal group whose totals include this feature."
+              },
+              {
+                "name": "selection_source",
+                "type": "character",
+                "description": "Whether the explicit list, the identifier pattern or both selected this feature."
+              },
+              {
+                "name": "matrix_id",
+                "type": "character",
+                "description": "Identifier of the input matrix."
+              }
+            ]
           },
           {
             "name": "summary",
-            "description": "Counts and quality-control settings for assessing the analyzed matrix."
+            "description": "Counts and quality-control settings for assessing the analyzed matrix.",
+            "columns": [
+              {
+                "name": "matrix_id",
+                "type": "character",
+                "description": "Identifier of the input matrix."
+              },
+              {
+                "name": "metric",
+                "type": "character",
+                "description": "Key of the corresponding per-cell QC metric."
+              },
+              {
+                "name": "n_cells",
+                "type": "integer",
+                "description": "Number of cells on the effective input axis."
+              },
+              {
+                "name": "n_missing",
+                "type": "integer",
+                "description": "Cells with a missing or nonfinite metric value."
+              },
+              {
+                "name": "n_zero_denominator",
+                "type": "integer",
+                "description": "Zero-library cells for percentage metrics, zero for other metrics."
+              },
+              {
+                "name": "minimum",
+                "type": "double",
+                "description": "Smallest finite cell value."
+              },
+              {
+                "name": "median",
+                "type": "double",
+                "description": "Median of finite cell values."
+              },
+              {
+                "name": "mean",
+                "type": "double",
+                "description": "Arithmetic mean of finite cell values."
+              },
+              {
+                "name": "maximum",
+                "type": "double",
+                "description": "Largest finite cell value."
+              }
+            ]
           }
         ]
       }
@@ -606,11 +692,130 @@
         "outputs": [
           {
             "name": "selected_features",
-            "description": "Ranked feature table with feature_id, score, rank and selected. Use scwbRNA::selected_feature_ids on the table for downstream selection."
+            "description": "Ranked feature table with feature_id, score, rank and selected. Use scwbRNA::selected_feature_ids on the table for downstream selection.",
+            "columns": [
+              {
+                "name": "feature_id",
+                "type": "character",
+                "description": "Feature ID from the input matrix."
+              },
+              {
+                "name": "rank",
+                "type": "integer",
+                "description": "One-based position after prioritizing features that pass the filters."
+              },
+              {
+                "name": "mean",
+                "type": "double",
+                "description": "Mean expression across input cells."
+              },
+              {
+                "name": "variance",
+                "type": "double",
+                "description": "Expression variance across input cells."
+              },
+              {
+                "name": "dispersion",
+                "type": "double",
+                "description": "Variance divided by the larger of mean expression and machine epsilon."
+              },
+              {
+                "name": "score",
+                "type": "double",
+                "description": "Ranking statistic for the selected method, including standardized variance for VST."
+              },
+              {
+                "name": "detected_cells",
+                "type": "double",
+                "description": "Number of cells with a positive feature value."
+              },
+              {
+                "name": "detected_fraction",
+                "type": "double",
+                "description": "Fraction of input cells with a positive feature value."
+              },
+              {
+                "name": "selected",
+                "type": "logical",
+                "description": "Whether the feature passed the filters and fell within the requested limit."
+              },
+              {
+                "name": "method",
+                "type": "character",
+                "description": "Scoring method used to rank eligible features."
+              },
+              {
+                "name": "matrix_id",
+                "type": "character",
+                "description": "Identifier of the input matrix."
+              }
+            ]
           },
           {
             "name": "fit_summary",
-            "description": "Ranking method and feature-selection counts for checking the requested selection."
+            "description": "Ranking method and feature-selection counts for checking the requested selection.",
+            "columns": [
+              {
+                "name": "matrix_id",
+                "type": "character",
+                "description": "Identifier of the input matrix."
+              },
+              {
+                "name": "method",
+                "type": "character",
+                "description": "Scoring method used to rank eligible features."
+              },
+              {
+                "name": "n_cells",
+                "type": "integer",
+                "description": "Number of cells on the effective input axis."
+              },
+              {
+                "name": "n_input_features",
+                "type": "integer",
+                "description": "Features remaining after type restrictions and explicit exclusions."
+              },
+              {
+                "name": "n_passing_filters",
+                "type": "integer",
+                "description": "Features with a finite score meeting the mean and score thresholds."
+              },
+              {
+                "name": "n_selected_features",
+                "type": "integer",
+                "description": "Passing features retained after applying the selection limit."
+              },
+              {
+                "name": "min_mean",
+                "type": "double",
+                "description": "Inclusive lower bound on mean expression, or NA if unset."
+              },
+              {
+                "name": "max_mean",
+                "type": "double",
+                "description": "Inclusive upper bound on mean expression, or NA if unset."
+              },
+              {
+                "name": "min_dispersion",
+                "type": "double",
+                "description": "Inclusive lower bound on the method score, or NA if unset."
+              },
+              {
+                "name": "batch_key",
+                "type": "character",
+                "description": "Unused batch field, normally NA because batch adjustment is unsupported."
+              },
+              {
+                "name": "feature_type",
+                "type": "character",
+                "description": "Feature annotation type restriction, or NA for all types."
+              },
+              {
+                "name": "chunk_size",
+                "type": "integer",
+                "description": "Maximum features requested per matrix read."
+              }
+            ]
           }
         ]
       }
@@ -764,7 +969,74 @@
           },
           {
             "name": "summary",
-            "description": "Normalization settings and library-size diagnostics for the transformed cells."
+            "description": "Normalization settings and library-size diagnostics for the transformed cells.",
+            "columns": [
+              {
+                "name": "output_matrix_id",
+                "type": "character",
+                "description": "Identifier assigned to the transformed matrix."
+              },
+              {
+                "name": "source_matrix_id",
+                "type": "character",
+                "description": "Identifier of the original matrix."
+              },
+              {
+                "name": "transform",
+                "type": "character",
+                "description": "Library normalization and natural log1p transform identifier."
+              },
+              {
+                "name": "formula",
+                "type": "character",
+                "description": "Expression used to transform counts with the effective scale factor."
+              },
+              {
+                "name": "scale_factor",
+                "type": "double",
+                "description": "Target library total before applying log1p."
+              },
+              {
+                "name": "n_features",
+                "type": "integer",
+                "description": "Number of features in each matrix block."
+              },
+              {
+                "name": "n_cells",
+                "type": "integer",
+                "description": "Number of cells on the effective input axis."
+              },
+              {
+                "name": "n_fragments",
+                "type": "integer",
+                "description": "Number of matrix fragments written."
+              },
+              {
+                "name": "n_zero_library_cells",
+                "type": "integer",
+                "description": "Cells with nonpositive or nonfinite library totals."
+              },
+              {
+                "name": "min_library_size",
+                "type": "double",
+                "description": "Smallest original cell library total."
+              },
+              {
+                "name": "median_library_size",
+                "type": "double",
+                "description": "Median original cell library total."
+              },
+              {
+                "name": "max_library_size",
+                "type": "double",
+                "description": "Largest original cell library total."
+              },
+              {
+                "name": "storage_representation",
+                "type": "character",
+                "description": "Physical encoding of the output matrix."
+              }
+            ]
           }
         ]
       }
@@ -944,7 +1216,79 @@
           },
           {
             "name": "summary",
-            "description": "Transformation settings and matrix dimensions for checking the derived layer."
+            "description": "Transformation settings and matrix dimensions for checking the derived layer.",
+            "columns": [
+              {
+                "name": "source_matrix_id",
+                "type": "character",
+                "description": "Identifier of the original matrix."
+              },
+              {
+                "name": "output_matrix_id",
+                "type": "character",
+                "description": "Identifier assigned to the transformed matrix."
+              },
+              {
+                "name": "output_layer",
+                "type": "character",
+                "description": "Layer assigned to the transformed values."
+              },
+              {
+                "name": "scale_factor",
+                "type": "double",
+                "description": "Multiplier applied to each matrix entry."
+              },
+              {
+                "name": "transform",
+                "type": "character",
+                "description": "Identity or natural log1p applied after scaling."
+              },
+              {
+                "name": "input_domain",
+                "type": "character",
+                "description": "Whether inputs must be nonnegative or may be signed."
+              },
+              {
+                "name": "formula",
+                "type": "character",
+                "description": "Elementwise expression used to generate the output."
+              },
+              {
+                "name": "column_renormalization",
+                "type": "logical",
+                "description": "Always false because scaling does not use per-cell library totals."
+              },
+              {
+                "name": "n_features",
+                "type": "integer",
+                "description": "Number of features in each matrix block."
+              },
+              {
+                "name": "n_cells",
+                "type": "integer",
+                "description": "Number of cells on the effective input axis."
+              },
+              {
+                "name": "n_fragments",
+                "type": "integer",
+                "description": "Number of cell blocks written."
+              },
+              {
+                "name": "max_block_elements",
+                "type": "double",
+                "description": "Largest number of matrix entries in a single block."
+              },
+              {
+                "name": "chunk_size",
+                "type": "integer",
+                "description": "Maximum cells processed per block."
+              },
+              {
+                "name": "storage_representation",
+                "type": "character",
+                "description": "Physical encoding of the output matrix."
+              }
+            ]
           }
         ]
       }
