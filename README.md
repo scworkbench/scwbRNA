@@ -99,3 +99,9 @@ for the Seurat-style Wilcoxon operations in scwbStatistics.
 `matrix_scale_transform` accepts numeric layers subject to its requested
 input domain. Choosing an output layer label cannot certify that this
 elementwise transform performed library normalization.
+
+## Installed walkthroughs
+
+Use the qualified name with `wb$guide(operation, format = "list")$walkthrough` to locate the installed copy.
+
+- [`scwbrna::matrix_log_normalize`](inst/scworkbench/guides/matrix_log_normalize.md)
