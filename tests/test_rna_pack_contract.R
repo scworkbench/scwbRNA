@@ -41,6 +41,18 @@ test_scwbrna_scientific_equivalence_contract <- function() {
     hvg_select = list(matrix = "RNA", method = "log_dispersion", n_features = 2L, feature_type = "gene", chunk_size = 2L),
     matrix_log_normalize = list(matrix = "RNA", output_matrix_id = "RNA_log", scale_factor = 1000, chunk_size = 2L),
     matrix_scale_transform = list(matrix = "RNA", output_matrix_id = "RNA_scaled", output_layer = "scaled_counts", scale_factor = 2, chunk_size = 2L))
+  # Only the physical format changed for these seven reference tables.
+  # Pin both codecs and keep the original column schema, values and metadata.
+  tables <- list(cell_suffix_label = "label_table",
+    rna_qc_metrics = c("qc_features", "summary"),
+    hvg_select = c("selected_features", "fit_summary"),
+    matrix_log_normalize = "summary", matrix_scale_transform = "summary")
+  for (name in names(tables)) for (out in tables[[name]]) {
+    old <- expected[[name]]$outputs[[out]]
+    stopifnot(identical(old$table_storage$format, "scworkbench.table.typed-json.v1"))
+    old$table_storage$format <- "scworkbench.table.sql.v1"
+    expected[[name]]$outputs[[out]] <- old
+  }
   # Historical fixture has the old method label. Preserve all numerical expectations.
   for (out in c("selected_features","fit_summary")) {
     old <- expected$hvg_select$outputs[[out]]
