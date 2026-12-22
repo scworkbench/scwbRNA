@@ -77,10 +77,14 @@ test_scwbrna_conditional_key_and_integer_contract <- function() {
   .rna_activate(); x <- .rna_fixture()
   on.exit({scworkbench::wb_close_bundle(x$bundle); unlink(x$root,
     recursive = TRUE, force = TRUE)}, add = TRUE)
-  run <- function(...) scworkbench::wb_session_run_op(
-    scworkbench::wb_session_new(), x$bundle, "scwbrna::rna_qc_metrics",
-    inputs = c(list(matrix = "RNA", cell_set = "all", min_cells = 1L,
-      chunk_size = 2L), list(...)))$run$outputs$metrics
+  run <- function(...) {
+    result <- scworkbench::wb_session_run_op(
+      scworkbench::wb_session_new(), x$bundle, "scwbrna::rna_qc_metrics",
+      inputs = c(list(matrix = "RNA", cell_set = "all", min_cells = 1L,
+        chunk_size = 2L), list(...)))
+    on.exit(scworkbench::wb_session_discard(result$session))
+    result$run$outputs$metrics
+  }
   stopifnot(identical(unique(run()$key), c("total_counts",
     "detected_features")), identical(unique(run(
       mitochondrial_pattern = "^mt-")$key), c("total_counts",
