@@ -580,6 +580,7 @@
           "name": "matrix",
           "kind": "matrix",
           "participation": "selected",
+          "matrix_contract": {"layers": "any"},
           "read_mode": "ordered_features",
           "block_size_parameter": "chunk_size",
           "reader_name": "matrix_chunks"
@@ -634,7 +635,7 @@
           {
             "name": "matrix",
             "label": "Matrix",
-            "help": "Use raw gene or ATAC peak counts for VST. Select cells before fitting."
+            "help": "The default VST method requires finite nonnegative integer counts for genes or peaks. Variance scoring also accepts transformed values. Select cells before fitting."
           }
         ],
         "parameters": [

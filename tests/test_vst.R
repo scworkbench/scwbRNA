@@ -32,3 +32,23 @@ test_scwbrna_vst <- function() {
   }
   TRUE
 }
+
+test_scwbrna_hvg_matrix_contract <- function() {
+  .rna_activate()
+  slot <- scworkbench::wb_op_interface("scwbrna::hvg_select")$inputs$matrix
+  stopifnot(identical(slot$matrix_contract$layers, "any"))
+  x <- .rna_fixture()
+  on.exit({wb_close_bundle(x$bundle); unlink(x$root, recursive = TRUE)})
+  values <- as.matrix(wb_slice(x$bundle, "RNA")) / 2 + 0.25
+  wb_attach_matrix(x$bundle, "transformed", Matrix::Matrix(values, sparse = TRUE),
+    feature_type = "gene", layer = "scaled")
+  score <- function(method) wb_operation_pack_sdk_run(x$bundle, "scwbrna::hvg_select",
+    list(matrix = "transformed", method = method, n_features = 2L, min_cells = 1L))
+  fit <- score("variance")
+  stopifnot(fit$ok)
+  wb_session_discard(fit$result$session)
+  rejected <- score("vst")
+  stopifnot(!rejected$ok, rejected$unchanged,
+    grepl("VST requires finite nonnegative integer counts", conditionMessage(rejected$error)))
+  TRUE
+}
