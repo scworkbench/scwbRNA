@@ -88,17 +88,12 @@
           {
             "name": "default_label",
             "type": "string",
-            "help": "Label for a suffix absent from the supplied mapping or mapped to an empty label."
+            "help": "Label for a suffix absent from the supplied mapping."
           },
           {
-            "scientific": {
-              "role": "label_mapping",
-              "scope": "session_cells",
-              "result": "label_table"
-            },
             "name": "mapping",
             "type": "list",
-            "help": "Object mapping suffix strings to group labels. Omit to use the suffix itself."
+            "help": "Named list of unique nonblank suffixes and nonblank string labels, e.g. list(A = 'sample_a'). Omit to use each suffix as its label."
           },
           {
             "name": "sep",
@@ -113,7 +108,7 @@
           },
           {
             "name": "label_table",
-            "description": "Cell ID, extracted suffix and assigned label for checking the mapping.",
+            "description": "Cell ID, extracted suffix and assigned label with the codebook, observed and unmapped suffixes in table metadata.",
             "columns": [
               {
                 "name": "cell_id",

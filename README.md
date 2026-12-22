@@ -88,6 +88,20 @@ to its installed example. With this pack active, use
 `wb$guide("scwbrna::cell_suffix_label")` in scwbClient to see the call template,
 argument guidance and installed script path.
 
+## Suffix labels
+
+`scwbrna::cell_suffix_label` uses the last component of each selected
+cell ID. For example, `mapping = list(A = "case", B = "control")` assigns
+`case` to `c2-A`. Keys must be unique. Both keys and labels must be
+nonblank strings. Unmatched suffixes receive `default_label` (by default
+`"UNKNOWN"`). Omit the mapping to keep each suffix.
+
+Inspect `result$run$outputs$label_table$meta$mapping` for the supplied
+codebook (including unused keys), manual or default origin, observed
+suffixes in first-seen order and unmapped suffixes. The table rows give
+the selected cells in order. The session registry dependency records
+their identity. Both outputs are retained together.
+
 ## Matrix measurements
 
 Declare raw inputs with `layer = "counts"` on import. RNA QC requires

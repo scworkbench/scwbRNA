@@ -53,6 +53,11 @@ test_scwbrna_scientific_equivalence_contract <- function() {
     old$table_storage$format <- "scworkbench.table.sql.v1"
     expected[[name]]$outputs[[out]] <- old
   }
+  # Preserve the old cell rows, vector and metadata, adding mapping evidence.
+  expected$cell_suffix_label$outputs$label_table$meta$mapping <- list(
+    origin = "manual", codebook = inputs$cell_suffix_label$mapping,
+    observed = list("A", "B", "Z"), unmapped = list("Z"),
+    universe = list(count = 4L, registry_read = "session_cells"))
   # Historical fixture has the old method label. Preserve all numerical expectations.
   for (out in c("selected_features","fit_summary")) {
     old <- expected$hvg_select$outputs[[out]]
@@ -181,14 +186,10 @@ test_scwbrna_promotion_reopen_contract <- function() {
   .rna_activate(); x <- .rna_fixture()
   on.exit({try(scworkbench::wb_close_bundle(x$bundle), silent = TRUE);
     unlink(x$root, recursive = TRUE, force = TRUE)}, add = TRUE)
-  invalid <- try(scworkbench::wb_session_run_op(scworkbench::wb_session_new(),
-    x$bundle, "scwbrna::cell_suffix_label",
-    inputs = list(mapping = list(A = "first", A = "second"))), silent = TRUE)
-  stopifnot(inherits(invalid, "try-error"))
   suffix <- scworkbench::wb_session_run_op(scworkbench::wb_session_new(),
     x$bundle, "scwbrna::cell_suffix_label", inputs = list(cell_set = "all",
       min_cells = 1L, sep = "-", mapping = list(A = "first"), default_label = "unknown"))
-  record <- suffix$run$inputs$scientific_arguments$mapping
+  record <- suffix$run$outputs$label_table$meta$mapping
   stopifnot(identical(record$codebook, list(A = "first")), record$origin == "manual")
   run <- scworkbench::wb_session_run_op(suffix$session,
     x$bundle, "scwbrna::hvg_select", inputs = list(matrix = "RNA",
@@ -209,9 +210,12 @@ test_scwbrna_promotion_reopen_contract <- function() {
   scworkbench::wb_finalize_recipient_bundle(x$bundle)
   scworkbench::wb_close_bundle(x$bundle)
   x$bundle <- scworkbench::wb_open_bundle(x$root, read_only = TRUE)
-  stopifnot(length(ids) == 4L,
-    all(vapply(ids, function(id) inherits(scworkbench::wb_art_load(
-      x$bundle, id), "wb_primitive"), logical(1))),
+  retained <- lapply(ids, function(id) scworkbench::wb_art_load(x$bundle, id))
+  tables <- Filter(function(x) !is.null(x$meta$mapping), retained)
+  stopifnot(length(tables) == 1L, tables[[1]]$meta$mapping$codebook$A == "first",
+    identical(unlist(tables[[1]]$meta$mapping$unmapped), c("B", "Z")),
+    length(ids) == 4L,
+    all(vapply(retained, inherits, logical(1), "wb_primitive")),
     isTRUE(scworkbench::wb_validate_bundle(x$root)))
   TRUE
 }
@@ -321,5 +325,59 @@ test_scwbrna_zero_library_logical_partition_contract <- function() {
   }
   scworkbench::wb_close_bundle(b); b <- NULL
   stopifnot(scworkbench::wb_bundle_validation_report(root, "recipient")$ok)
+  TRUE
+}
+
+test_scwbrna_suffix_contract <- function() {
+  .rna_activate(); x <- .rna_fixture()
+  on.exit({scworkbench::wb_close_bundle(x$bundle)
+    unlink(x$root, recursive = TRUE, force = TRUE)}, add = TRUE)
+  op <- "scwbrna::cell_suffix_label"
+  iface <- scworkbench::wb_op_interface(op)
+  field <- Filter(function(p) p$name == "mapping", iface$params)
+  stopifnot(length(field) == 1L, field[[1]]$type == "list",
+    grepl("unique nonblank suffixes", field[[1]]$help),
+    is.null(iface$scientific_arguments$mapping))
+  ids <- x$cells[c(1, 2, 4)]
+  run <- function(...) scworkbench::wb_session_run_op(scworkbench::wb_session_new(),
+    x$bundle, op, inputs = list(cell_ids = ids, min_cells = 1L, ...))
+  before <- .rna_committed_state(x$bundle)
+  for (bad in list(list(A = "first", A = "second"), list(" " = "x"),
+      list(A = " "), list(A = NA_character_), list(A = c(b = "c")),
+      list(A = c("two", "values")), data.frame(A = "a"), list("a"),
+      list(A = 1), list(), c(A = "a"))) {
+    err <- try(run(mapping = bad), silent = TRUE)
+    stopifnot(inherits(err, "try-error"))
+  }
+  stopifnot(identical(before, .rna_committed_state(x$bundle)))
+  raw <- run()
+  tab <- raw$run$outputs$label_table
+  stopifnot(identical(tab$table$label, c("A", "B", "Z")),
+    tab$meta$mapping$origin == "default", is.null(tab$meta$mapping$codebook),
+    identical(tab$meta$mapping$unmapped, list()))
+  scworkbench::wb_session_discard(raw$session)
+  book <- list(Q = "unused", A = "yes")
+  z <- run(mapping = book)
+  tab <- z$run$outputs$label_table
+  m <- tab$meta$mapping
+  dep <- z$run$inputs$registry_dependencies[[1]]
+  stopifnot(identical(tab$table$cell_id, ids),
+    identical(tab$table$label, c("yes", "UNKNOWN", "UNKNOWN")),
+    identical(m$codebook, book), identical(m$observed, list("A", "B", "Z")),
+    identical(m$unmapped, list("B", "Z")), m$universe$count == length(ids),
+    dep$name == m$universe$registry_read, dep$count == length(ids),
+    nzchar(dep$content_identity$sha256))
+  p <- scworkbench::wb_session_promote_current(x$bundle, z$session,
+    outputs = c("labels", "label_table"), name_prefix = "rna", created_by = "test")
+  scworkbench::wb_session_discard(z$session)
+  sid <- p$provenance_snapshot_id
+  i <- scworkbench::wb_prov_run_replay_inputs(x$bundle, z$run$run_id, sid)$inputs
+  stopifnot(identical(i$cell_ids, ids), identical(i$mapping[names(book)], book),
+    i$sep == "-", i$default_label == "UNKNOWN")
+  replay <- scworkbench::wb_prov_validate_replay(x$bundle, sid,
+    profile = "strict", strict = TRUE)
+  stopifnot(isTRUE(replay$summary$valid), length(replay$per_output$output_match) == 2L,
+    all(replay$per_output$output_match))
+  scworkbench::wb_session_discard(replay$replay_session)
   TRUE
 }
