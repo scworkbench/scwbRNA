@@ -20,9 +20,17 @@ test_scwbrna_vst <- function() {
   scworkbench::wb_set_create(b,"chosen",chosen)
   for(kind in c("peak","gene")) {
     scworkbench::wb_attach_matrix(b,kind,mat,feature_type=kind)
-    z <- scworkbench::wb_session_run_op(scworkbench::wb_session_new(),b,"scwbrna::hvg_select",
-      inputs=list(matrix=kind,cell_set="set:chosen",n_features=80L,
-          chunk_size=if(kind=="gene") 500L else 37L))
+    events <- list()
+    z <- withCallingHandlers(
+      scworkbench::wb_session_run_op(scworkbench::wb_session_new(),b,"scwbrna::hvg_select",
+        inputs=list(matrix=kind,cell_set="set:chosen",n_features=80L,
+            chunk_size=if(kind=="gene") 500L else 37L)),
+      scwb_progress_units = function(e) {
+        if (identical(e$source, "vst")) events[[length(events) + 1L]] <<- e
+      })
+    stopifnot(identical(vapply(events, function(e) e$phase, ""),
+                        c("VST assembling", "VST fitting", "VST summarizing")),
+              all(vapply(events, function(e) e$completed, "") == as.character(nrow(mat))))
     tab <- z$run$outputs$selected_features$table
     stopifnot(identical(selected_feature_ids(tab[nrow(tab):1,]),truth),
       identical(tab$score,h[tab$feature_id,"vf_vst_counts_variance.standardized"]),

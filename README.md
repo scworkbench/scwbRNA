@@ -119,3 +119,7 @@ elementwise transform performed library normalization.
 Use the qualified name with `wb$guide(operation, format = "list")$walkthrough` to locate the installed copy.
 
 - [`scwbrna::matrix_log_normalize`](inst/scworkbench/guides/matrix_log_normalize.md)
+
+## Progress during execution
+
+After reading counts, VST reports assembly, fitting and summarization. The candidate count is the size of the global fit. Seurat does not expose a percentage complete during fitting.

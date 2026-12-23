@@ -12,6 +12,11 @@
       "VST requires finite nonnegative integer counts")
     x
   })
+  phase <- function(label) signalCondition(structure(
+    list(message = label, call = NULL, phase = label, source = "vst",
+         completed = as.character(length(features)), total = NULL, unit = "candidate features"),
+    class = c("scwb_progress_units", "condition")))
+  phase("VST assembling")
   counts <- do.call(rbind, unname(Filter(Negate(is.null), blocks)))
   rm(blocks)
   .rna_assert(nrow(counts) == length(features) && ncol(counts) == length(cells),
@@ -20,6 +25,7 @@
   # Use a private positional axis and map back only after checking both axes.
   dimnames(counts) <- list(paste0("f", seq_len(nrow(counts))), paste0("c", seq_len(ncol(counts))))
   assay <- SeuratObject::CreateAssay5Object(counts = counts)
+  phase("VST fitting")
   fit <- Seurat::FindVariableFeatures(assay, selection.method = "vst",
     nfeatures = nrow(counts), verbose = FALSE)
   h <- fit[[]]
@@ -30,6 +36,7 @@
   .rna_assert(length(score) == nrow(counts) && all(is.finite(score)) &&
     identical(sort(as.integer(rank)), seq_len(nrow(counts))),
     "Seurat could not provide finite VST scores and ranks. Check count variability and Seurat version.")
+  phase("VST summarizing")
   detected <- as.numeric(Matrix::rowSums(counts > 0))
   data.frame(feature_id = features, mean = h$vf_vst_counts_mean,
     variance = h$vf_vst_counts_variance, score = score, native_rank = as.integer(rank),
