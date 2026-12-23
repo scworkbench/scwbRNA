@@ -51,6 +51,7 @@ test_scwbrna_scientific_equivalence_contract <- function() {
     old <- expected[[name]]$outputs[[out]]
     stopifnot(identical(old$table_storage$format, "scworkbench.table.typed-json.v1"))
     old$table_storage$format <- "scworkbench.table.sql.v1"
+    old$table_storage$metadata_codec <- "r_v1"
     expected[[name]]$outputs[[out]] <- old
   }
   # Preserve the old cell rows, vector and metadata, adding mapping evidence.
